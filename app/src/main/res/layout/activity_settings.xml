@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/black" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Security Settings" android:textColor="@color/gold"
+            android:textSize="22sp" android:textStyle="bold" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/recordSwitch"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:text="Record on wrong password"
+            android:textColor="@color/white" />
+
+        <TextView style="@style/AkLabel" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="18dp"
+            android:text="CLIP LENGTH" />
+        <RadioGroup android:id="@+id/clipGroup" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal">
+            <RadioButton android:id="@+id/clip5" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="5 s" android:textColor="@color/white" />
+            <RadioButton android:id="@+id/clip10" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginStart="16dp"
+                android:text="10 s" android:textColor="@color/white" />
+            <RadioButton android:id="@+id/clip15" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginStart="16dp"
+                android:text="15 s" android:textColor="@color/white" />
+        </RadioGroup>
+
+        <TextView android:id="@+id/cameraStatus"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:textColor="@color/grey" android:textSize="13sp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cameraButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="Camera permission"
+            android:textColor="@color/gold" />
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/changePasswordButton"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:layout_marginTop="22dp" android:text="CHANGE PASSWORD"
+            android:textStyle="bold" app:cornerRadius="14dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/resetStatsButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="Reset failed-attempt counter"
+            android:textColor="@color/gold" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/deleteAllButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="Delete ALL recordings"
+            android:textColor="@color/danger" app:strokeColor="@color/danger" />
+
+        <TextView style="@style/AkFooter" android:layout_marginTop="24dp" />
+    </LinearLayout>
+</ScrollView>
