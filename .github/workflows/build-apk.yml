@@ -3,7 +3,7 @@ name: Build AK Intruder Alert APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, app-locker-engine ]
   workflow_dispatch:
 
 jobs:
