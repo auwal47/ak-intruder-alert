@@ -1,0 +1,274 @@
+package com.akauwal.intruderalert.service
+
+import android.app.AppOpsManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
+import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.app.NotificationCompat
+import com.akauwal.intruderalert.R
+import com.akauwal.intruderalert.data.SecureStore
+import com.akauwal.intruderalert.security.AttemptPolicy
+
+class AppLockerService : Service() {
+
+    companion object {
+        const val ACTION_START = "com.akauwal.intruderalert.action.START_LOCKER"
+        const val ACTION_STOP = "com.akauwal.intruderalert.action.STOP_LOCKER"
+
+        private const val CHANNEL_ID = "ak_app_locker_channel"
+        private const val NOTIFICATION_ID = 4101
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var windowManager: WindowManager
+    private lateinit var secureStore: SecureStore
+
+    private var overlayView: android.view.View? = null
+    private var currentPackage = ""
+    private var unlockedPackage = ""
+    private var lastEventTime = 0L
+
+    private val monitor = object : Runnable {
+        override fun run() {
+            checkForegroundApp()
+            handler.postDelayed(this, 800)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        secureStore = SecureStore(this)
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopMonitoring()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            ACTION_START -> {
+                if (!Settings.canDrawOverlays(this) || !hasUsageAccess()) {
+                    Toast.makeText(
+                        this,
+                        "Enable Usage Access and Display over other apps first.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+
+                startForeground(NOTIFICATION_ID, buildNotification())
+                lastEventTime = System.currentTimeMillis() - 10000L
+                handler.removeCallbacks(monitor)
+                handler.post(monitor)
+            }
+
+            else -> return START_NOT_STICKY
+        }
+
+        return START_STICKY
+    }
+
+    private fun hasUsageAccess(): Boolean {
+        val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = ops.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            packageName
+        )
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun checkForegroundApp() {
+        if (!hasUsageAccess() || !Settings.canDrawOverlays(this)) return
+
+        val usageManager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val events = usageManager.queryEvents(
+            maxOf(lastEventTime - 1000L, now - 15000L),
+            now
+        )
+
+        val event = UsageEvents.Event()
+        var latestPackage = currentPackage
+        var latestTime = lastEventTime
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+
+            val isForeground = if (Build.VERSION.SDK_INT >= 29) {
+                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION")
+                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            }
+
+            if (isForeground && event.timeStamp >= latestTime) {
+                latestTime = event.timeStamp
+                latestPackage = event.packageName ?: ""
+            }
+        }
+
+        if (latestTime > lastEventTime) {
+            lastEventTime = latestTime
+        }
+
+        if (latestPackage.isNotBlank() && latestPackage != currentPackage) {
+            currentPackage = latestPackage
+            unlockedPackage = ""
+
+            if (overlayView != null) {
+                removePasswordOverlay()
+            }
+        }
+
+        val protectedApps = getSharedPreferences(
+            "ak_app_locker",
+            Context.MODE_PRIVATE
+        ).getStringSet("protected_apps", emptySet()) ?: emptySet()
+
+        val mustLock = currentPackage in protectedApps &&
+            currentPackage != packageName &&
+            currentPackage != unlockedPackage
+
+        if (mustLock && overlayView == null) {
+            showPasswordOverlay()
+        }
+    }
+
+    private fun showPasswordOverlay() {
+        if (overlayView != null || !Settings.canDrawOverlays(this)) return
+
+        val view = android.view.LayoutInflater.from(this)
+            .inflate(R.layout.view_app_lock_overlay, null)
+
+        val passwordInput = view.findViewById<EditText>(R.id.lockerPasswordInput)
+        val errorText = view.findViewById<TextView>(R.id.lockerErrorText)
+        val unlockButton = view.findViewById<Button>(R.id.lockerUnlockButton)
+
+        unlockButton.setOnClickListener {
+            val now = System.currentTimeMillis()
+            val remaining = AttemptPolicy.remainingMillis(
+                secureStore.consecutiveFailed,
+                secureStore.lastFailedAt,
+                now
+            )
+
+            if (remaining > 0) {
+                errorText.text = "Please wait ${(remaining + 999) / 1000} seconds."
+                errorText.visibility = android.view.View.VISIBLE
+                return@setOnClickListener
+            }
+
+            if (secureStore.verifyPassword(passwordInput.text?.toString().orEmpty())) {
+                secureStore.registerSuccess()
+                unlockedPackage = currentPackage
+
+                val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                keyboard.hideSoftInputFromWindow(passwordInput.windowToken, 0)
+
+                removePasswordOverlay()
+            } else {
+                secureStore.registerFailure(now)
+                passwordInput.text?.clear()
+                errorText.text = "Incorrect password."
+                errorText.visibility = android.view.View.VISIBLE
+            }
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.CENTER
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+
+        try {
+            windowManager.addView(view, params)
+            overlayView = view
+
+            passwordInput.requestFocus()
+            passwordInput.post {
+                val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                keyboard.showSoftInput(passwordInput, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } catch (_: Exception) {
+            overlayView = null
+        }
+    }
+
+    private fun removePasswordOverlay() {
+        val view = overlayView ?: return
+        try {
+            windowManager.removeView(view)
+        } catch (_: Exception) {
+        }
+        overlayView = null
+    }
+
+    private fun stopMonitoring() {
+        handler.removeCallbacks(monitor)
+        removePasswordOverlay()
+        currentPackage = ""
+        unlockedPackage = ""
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "AK App Locker",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Shows when AK App Locker protection is running."
+            }
+
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setContentTitle("AK App Locker is active")
+            .setContentText("Protected app monitoring is running.")
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+    }
+
+    override fun onDestroy() {
+        stopMonitoring()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}

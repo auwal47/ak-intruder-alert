@@ -33,7 +33,7 @@
             android:id="@+id/permissionStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="App protection setup is not complete."
+            android:text="Checking permissions..."
             android:textColor="@color/gold_light"
             android:padding="12dp" />
 
@@ -42,6 +42,36 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="ENABLE USAGE ACCESS" />
+
+        <Button
+            android:id="@+id/overlayAccessButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="ENABLE DISPLAY OVER OTHER APPS" />
+
+        <TextView
+            android:id="@+id/protectionStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Protection is stopped."
+            android:textColor="@color/gold"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:padding="16dp" />
+
+        <Button
+            android:id="@+id/startProtectionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="START PROTECTION" />
+
+        <Button
+            android:id="@+id/stopProtectionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="STOP PROTECTION" />
 
         <TextView
             android:layout_width="match_parent"
