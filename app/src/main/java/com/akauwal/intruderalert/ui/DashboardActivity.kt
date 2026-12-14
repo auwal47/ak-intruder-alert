@@ -21,6 +21,7 @@ class DashboardActivity : BaseSecureActivity() {
         b = ActivityDashboardBinding.inflate(layoutInflater)
         setContentView(b.root)
         b.viewRecordingsButton.setOnClickListener { startActivity(Intent(this, RecordingsActivity::class.java)) }
+        b.appLockerButton.setOnClickListener { startActivity(Intent(this, AppLockerActivity::class.java)) }
         b.settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         b.aboutButton.setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
         b.lockButton.setOnClickListener {

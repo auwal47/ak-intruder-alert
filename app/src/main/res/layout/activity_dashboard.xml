@@ -120,6 +120,15 @@
                 android:layout_width="match_parent" android:layout_height="56dp"
                 android:layout_marginTop="18dp" android:text="VIEW RECORDINGS"
                 android:textStyle="bold" app:cornerRadius="14dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/appLockerButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="10dp"
+                android:text="APP LOCKER"
+                android:textStyle="bold"
+                app:cornerRadius="14dp" />
+
             <com.google.android.material.button.MaterialButton android:id="@+id/settingsButton"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent" android:layout_height="56dp"

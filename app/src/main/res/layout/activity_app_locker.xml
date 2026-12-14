@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AK APP LOCKER"
+            android:textColor="@color/gold"
+            android:textSize="25sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:padding="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Choose the apps you want to protect with your AK Intruder Alert password."
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:padding="8dp" />
+
+        <TextView
+            android:id="@+id/permissionStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="App protection setup is not complete."
+            android:textColor="@color/gold_light"
+            android:padding="12dp" />
+
+        <Button
+            android:id="@+id/usageAccessButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ENABLE USAGE ACCESS" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="INSTALLED APPS"
+            android:textColor="@color/gold"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:paddingTop="22dp"
+            android:paddingBottom="10dp" />
+
+        <LinearLayout
+            android:id="@+id/appList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/saveAppsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SAVE PROTECTED APPS"
+            android:layout_marginTop="20dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Developed by Ak Auwal"
+            android:textColor="@color/gold"
+            android:gravity="center"
+            android:padding="20dp" />
+
+    </LinearLayout>
+</ScrollView>
