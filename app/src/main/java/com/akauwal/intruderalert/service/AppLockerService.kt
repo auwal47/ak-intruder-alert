@@ -1,3 +1,4 @@
+
 package com.akauwal.intruderalert.service
 
 import android.app.AppOpsManager
@@ -16,16 +17,20 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.akauwal.intruderalert.R
 import com.akauwal.intruderalert.data.SecureStore
 import com.akauwal.intruderalert.security.AttemptPolicy
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class AppLockerService : Service() {
 
@@ -38,10 +43,13 @@ class AppLockerService : Service() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val verifier = Executors.newSingleThreadExecutor()
+    private val verificationRunning = AtomicBoolean(false)
+
     private lateinit var windowManager: WindowManager
     private lateinit var secureStore: SecureStore
 
-    private var overlayView: android.view.View? = null
+    private var overlayView: View? = null
     private var currentPackage = ""
     private var unlockedPackage = ""
     private var lastEventTime = 0L
@@ -60,7 +68,11 @@ class AppLockerService : Service() {
         createNotificationChannel()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int
+    ): Int {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopMonitoring()
@@ -105,7 +117,9 @@ class AppLockerService : Service() {
     private fun checkForegroundApp() {
         if (!hasUsageAccess() || !Settings.canDrawOverlays(this)) return
 
-        val usageManager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+        val usageManager =
+            getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+
         val now = System.currentTimeMillis()
         val events = usageManager.queryEvents(
             maxOf(lastEventTime - 1000L, now - 15000L),
@@ -136,7 +150,9 @@ class AppLockerService : Service() {
             lastEventTime = latestTime
         }
 
-        if (latestPackage.isNotBlank() && latestPackage != currentPackage) {
+        if (latestPackage.isNotBlank() &&
+            latestPackage != currentPackage
+        ) {
             currentPackage = latestPackage
             unlockedPackage = ""
 
@@ -160,16 +176,38 @@ class AppLockerService : Service() {
     }
 
     private fun showPasswordOverlay() {
-        if (overlayView != null || !Settings.canDrawOverlays(this)) return
+        if (overlayView != null ||
+            !Settings.canDrawOverlays(this)
+        ) return
 
         val view = android.view.LayoutInflater.from(this)
             .inflate(R.layout.view_app_lock_overlay, null)
 
-        val passwordInput = view.findViewById<EditText>(R.id.lockerPasswordInput)
-        val errorText = view.findViewById<TextView>(R.id.lockerErrorText)
-        val unlockButton = view.findViewById<Button>(R.id.lockerUnlockButton)
+        val passwordInput =
+            view.findViewById<EditText>(R.id.lockerPasswordInput)
+        val errorText =
+            view.findViewById<TextView>(R.id.lockerErrorText)
+        val unlockButton =
+            view.findViewById<Button>(R.id.lockerUnlockButton)
+        val progress =
+            view.findViewById<ProgressBar>(R.id.lockerProgress)
+
+        val targetPackage = currentPackage
 
         unlockButton.setOnClickListener {
+            if (!verificationRunning.compareAndSet(false, true)) {
+                return@setOnClickListener
+            }
+
+            val password = passwordInput.text?.toString().orEmpty()
+
+            if (password.isBlank()) {
+                errorText.text = "Please enter your password."
+                errorText.visibility = View.VISIBLE
+                verificationRunning.set(false)
+                return@setOnClickListener
+            }
+
             val now = System.currentTimeMillis()
             val remaining = AttemptPolicy.remainingMillis(
                 secureStore.consecutiveFailed,
@@ -178,24 +216,68 @@ class AppLockerService : Service() {
             )
 
             if (remaining > 0) {
-                errorText.text = "Please wait ${(remaining + 999) / 1000} seconds."
-                errorText.visibility = android.view.View.VISIBLE
+                errorText.text =
+                    "Please wait ${(remaining + 999) / 1000} seconds."
+                errorText.visibility = View.VISIBLE
+                verificationRunning.set(false)
                 return@setOnClickListener
             }
 
-            if (secureStore.verifyPassword(passwordInput.text?.toString().orEmpty())) {
-                secureStore.registerSuccess()
-                unlockedPackage = currentPackage
+            if (!secureStore.hasPassword()) {
+                errorText.text = "No password is set. Set one in the app."
+                errorText.visibility = View.VISIBLE
+                verificationRunning.set(false)
+                return@setOnClickListener
+            }
 
-                val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                keyboard.hideSoftInputFromWindow(passwordInput.windowToken, 0)
+            unlockButton.isEnabled = false
+            progress.visibility = View.VISIBLE
+            errorText.visibility = View.GONE
 
-                removePasswordOverlay()
-            } else {
-                secureStore.registerFailure(now)
-                passwordInput.text?.clear()
-                errorText.text = "Incorrect password."
-                errorText.visibility = android.view.View.VISIBLE
+            verifier.execute {
+                val valid = try {
+                    secureStore.verifyPassword(password)
+                } catch (_: Exception) {
+                    false
+                }
+
+                handler.post {
+                    try {
+                        if (overlayView !== view) return@post
+                        if (currentPackage != targetPackage) return@post
+
+                        if (valid) {
+                            secureStore.registerSuccess()
+                            unlockedPackage = targetPackage
+
+                            val keyboard =
+                                getSystemService(INPUT_METHOD_SERVICE)
+                                    as InputMethodManager
+
+                            keyboard.hideSoftInputFromWindow(
+                                passwordInput.windowToken,
+                                0
+                            )
+
+                            removePasswordOverlay()
+                        } else {
+                            secureStore.registerFailure(
+                                System.currentTimeMillis()
+                            )
+
+                            passwordInput.text?.clear()
+                            errorText.text = "Incorrect password."
+                            errorText.visibility = View.VISIBLE
+                        }
+                    } finally {
+                        verificationRunning.set(false)
+
+                        if (overlayView === view) {
+                            progress.visibility = View.GONE
+                            unlockButton.isEnabled = true
+                        }
+                    }
+                }
             }
         }
 
@@ -207,7 +289,8 @@ class AppLockerService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.CENTER
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            softInputMode =
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
         try {
@@ -216,8 +299,13 @@ class AppLockerService : Service() {
 
             passwordInput.requestFocus()
             passwordInput.post {
-                val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                keyboard.showSoftInput(passwordInput, InputMethodManager.SHOW_IMPLICIT)
+                val keyboard =
+                    getSystemService(INPUT_METHOD_SERVICE)
+                        as InputMethodManager
+                keyboard.showSoftInput(
+                    passwordInput,
+                    InputMethodManager.SHOW_IMPLICIT
+                )
             }
         } catch (_: Exception) {
             overlayView = null
@@ -226,10 +314,12 @@ class AppLockerService : Service() {
 
     private fun removePasswordOverlay() {
         val view = overlayView ?: return
+
         try {
             windowManager.removeView(view)
         } catch (_: Exception) {
         }
+
         overlayView = null
     }
 
@@ -247,7 +337,8 @@ class AppLockerService : Service() {
                 "AK App Locker",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Shows when AK App Locker protection is running."
+                description =
+                    "Shows when AK App Locker protection is running."
             }
 
             getSystemService(NotificationManager::class.java)
@@ -267,6 +358,7 @@ class AppLockerService : Service() {
 
     override fun onDestroy() {
         stopMonitoring()
+        verifier.shutdownNow()
         super.onDestroy()
     }
 

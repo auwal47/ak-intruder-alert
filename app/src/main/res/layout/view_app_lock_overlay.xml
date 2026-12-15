@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -52,6 +53,13 @@
             android:gravity="center"
             android:visibility="gone"
             android:padding="8dp" />
+
+        <ProgressBar
+            android:id="@+id/lockerProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:layout_marginTop="12dp" />
 
         <Button
             android:id="@+id/lockerUnlockButton"
