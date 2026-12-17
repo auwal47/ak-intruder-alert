@@ -268,6 +268,10 @@ class AppLockerService : Service() {
                             passwordInput.text?.clear()
                             errorText.text = "Incorrect password."
                             errorText.visibility = View.VISIBLE
+
+                            if (secureStore.recordingEnabled) {
+                                openRecordingScreen()
+                            }
                         }
                     } finally {
                         verificationRunning.set(false)
@@ -309,6 +313,34 @@ class AppLockerService : Service() {
             }
         } catch (_: Exception) {
             overlayView = null
+        }
+    }
+
+    private fun openRecordingScreen() {
+        val target = currentPackage
+
+        try {
+            val intent = Intent(
+                this,
+                com.akauwal.intruderalert.ui.AppLockerRecordingActivity::class.java
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            // Keep the visible overlay present while requesting the Activity launch.
+            startActivity(intent)
+            removePasswordOverlay()
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Could not open recording screen: ${e.message ?: "Android blocked it"}",
+                Toast.LENGTH_LONG
+            ).show()
+
+            if (currentPackage == target && overlayView == null) {
+                showPasswordOverlay()
+            }
         }
     }
 

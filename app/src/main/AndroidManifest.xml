@@ -48,5 +48,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled app locker monitoring with a visible notification" />
         </service>
+        <activity android:name=".ui.AppLockerRecordingActivity" android:exported="false" />
     </application>
 </manifest>
