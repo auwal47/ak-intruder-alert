@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.akauwal.intruderalert.camera.IntruderRecorder
 import com.akauwal.intruderalert.data.RecordingStore
-import com.auwal.intruderalert.data.SecureStore
+import com.akauwal.intruderalert.data.SecureStore
 import com.akauwal.intruderalert.databinding.ActivityAppLockerRecordingBinding
 import java.io.File
 
