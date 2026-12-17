@@ -3,6 +3,8 @@ package com.akauwal.intruderalert.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -24,7 +26,7 @@ class AppLockerRecordingActivity : AppCompatActivity() {
             if (granted) {
                 startRecording()
             } else {
-                showMessage("Camera permission denied. No recording was made.")
+                showStatus("CAMERA PERMISSION DENIED")
             }
         }
 
@@ -37,18 +39,8 @@ class AppLockerRecordingActivity : AppCompatActivity() {
         store = SecureStore(this)
         recorder = IntruderRecorder(this, RecordingStore(this))
 
-        b.stopRecordingButton.setOnClickListener {
-            if (recorder.isActive) {
-                b.stopRecordingButton.isEnabled = false
-                b.stopRecordingButton.text = "SAVING VIDEO..."
-                recorder.stop()
-            } else {
-                finish()
-            }
-        }
-
         if (!store.recordingEnabled) {
-            showMessage("Intruder recording is disabled in Settings.")
+            showStatus("RECORDING DISABLED")
             return
         }
 
@@ -59,48 +51,38 @@ class AppLockerRecordingActivity : AppCompatActivity() {
             startRecording()
         } else {
             b.recordingStatus.text = "CAMERA PERMISSION REQUIRED"
-            b.recordingMessage.text =
-                "Allow camera permission to record this failed unlock attempt."
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
     }
 
     private fun startRecording() {
         b.recordingStatus.text = "STARTING CAMERA..."
-        b.recordingMessage.text = "Please keep this screen open while recording."
 
         recorder.start(store.clipSeconds, object : IntruderRecorder.Listener {
             override fun onStarted() {
-                b.recordingStatus.text = "RECORDING IN PROGRESS"
+                b.recordingStatus.text = "RECORDING"
+                b.recordingIndicator.text = "● REC"
                 b.recordingIndicator.visibility = View.VISIBLE
-                b.stopRecordingButton.visibility = View.VISIBLE
-                b.stopRecordingButton.isEnabled = true
-                b.stopRecordingButton.text = "STOP RECORDING"
             }
 
             override fun onFinished(file: File) {
                 b.recordingIndicator.visibility = View.GONE
-                b.recordingStatus.text = "RECORDING SAVED"
-                b.recordingMessage.text =
-                    "The video has been saved in your Recordings section."
-                b.stopRecordingButton.visibility = View.VISIBLE
-                b.stopRecordingButton.isEnabled = true
-                b.stopRecordingButton.text = "CLOSE"
+                showStatus("RECORDING SAVED")
             }
 
             override fun onError(message: String) {
-                showMessage("Recording could not start: $message")
+                showStatus("RECORDING UNAVAILABLE")
             }
         })
     }
 
-    private fun showMessage(message: String) {
+    private fun showStatus(status: String) {
         b.recordingIndicator.visibility = View.GONE
-        b.recordingStatus.text = "RECORDING UNAVAILABLE"
-        b.recordingMessage.text = message
-        b.stopRecordingButton.visibility = View.VISIBLE
-        b.stopRecordingButton.isEnabled = true
-        b.stopRecordingButton.text = "CLOSE"
+        b.recordingStatus.text = status
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (!isFinishing) finish()
+        }, 1500)
     }
 
     override fun onStop() {

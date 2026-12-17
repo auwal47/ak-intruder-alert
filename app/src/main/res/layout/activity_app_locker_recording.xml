@@ -27,32 +27,14 @@
         android:textSize="20sp" />
 
     <TextView
-        android:id="@+id/recordingMessage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center"
-        android:text="A failed App Locker password attempt was detected."
-        android:textColor="@color/grey"
-        android:textSize="15sp" />
-
-    <TextView
         android:id="@+id/recordingIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:text="● RECORDING"
+        android:layout_marginTop="24dp"
+        android:text="● REC"
         android:textColor="@color/gold"
         android:textStyle="bold"
         android:textSize="18sp"
-        android:visibility="gone" />
-
-    <Button
-        android:id="@+id/stopRecordingButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        android:text="STOP RECORDING"
         android:visibility="gone" />
 
     <TextView
