@@ -3,15 +3,13 @@ package com.akauwal.intruderalert.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.akauwal.intruderalert.camera.IntruderRecorder
 import com.akauwal.intruderalert.data.RecordingStore
-import com.akauwal.intruderalert.data.SecureStore
+import com.auwal.intruderalert.data.SecureStore
 import com.akauwal.intruderalert.databinding.ActivityAppLockerRecordingBinding
 import java.io.File
 
@@ -26,7 +24,7 @@ class AppLockerRecordingActivity : AppCompatActivity() {
             if (granted) {
                 startRecording()
             } else {
-                showStatus("CAMERA PERMISSION DENIED")
+                showStatus("Incorrect password. Camera permission denied.")
             }
         }
 
@@ -36,11 +34,14 @@ class AppLockerRecordingActivity : AppCompatActivity() {
         b = ActivityAppLockerRecordingBinding.inflate(layoutInflater)
         setContentView(b.root)
 
+        b.recordingStatus.text = "Incorrect password."
+        b.recordingIndicator.visibility = View.GONE
+
         store = SecureStore(this)
         recorder = IntruderRecorder(this, RecordingStore(this))
 
         if (!store.recordingEnabled) {
-            showStatus("RECORDING DISABLED")
+            showStatus("Incorrect password. Recording is disabled.")
             return
         }
 
@@ -50,28 +51,30 @@ class AppLockerRecordingActivity : AppCompatActivity() {
         ) {
             startRecording()
         } else {
-            b.recordingStatus.text = "CAMERA PERMISSION REQUIRED"
+            showStatus("Incorrect password. Camera permission required.")
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
     }
 
     private fun startRecording() {
-        b.recordingStatus.text = "STARTING CAMERA..."
+        b.recordingStatus.text = "Incorrect password."
 
         recorder.start(store.clipSeconds, object : IntruderRecorder.Listener {
             override fun onStarted() {
-                b.recordingStatus.text = "RECORDING"
+                b.recordingStatus.text = "Incorrect password."
                 b.recordingIndicator.text = "● REC"
                 b.recordingIndicator.visibility = View.VISIBLE
             }
 
             override fun onFinished(file: File) {
                 b.recordingIndicator.visibility = View.GONE
-                showStatus("RECORDING SAVED")
+                b.recordingStatus.text = "Incorrect password."
             }
 
             override fun onError(message: String) {
-                showStatus("RECORDING UNAVAILABLE")
+                b.recordingIndicator.visibility = View.GONE
+                b.recordingStatus.text =
+                    "Incorrect password. Recording unavailable."
             }
         })
     }
@@ -79,10 +82,6 @@ class AppLockerRecordingActivity : AppCompatActivity() {
     private fun showStatus(status: String) {
         b.recordingIndicator.visibility = View.GONE
         b.recordingStatus.text = status
-
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!isFinishing) finish()
-        }, 1500)
     }
 
     override fun onStop() {

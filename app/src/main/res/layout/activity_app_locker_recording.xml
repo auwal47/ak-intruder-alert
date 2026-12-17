@@ -8,20 +8,10 @@
     android:padding="28dp">
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="AK INTRUDER ALERT"
-        android:textColor="@color/gold"
-        android:textStyle="bold"
-        android:textSize="22sp"
-        android:letterSpacing="0.08" />
-
-    <TextView
         android:id="@+id/recordingStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        android:text="CAMERA READY"
+        android:text="Incorrect password."
         android:textColor="@color/white"
         android:textStyle="bold"
         android:textSize="20sp" />
@@ -30,19 +20,11 @@
         android:id="@+id/recordingIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:text="● REC"
         android:textColor="@color/gold"
         android:textStyle="bold"
-        android:textSize="18sp"
+        android:textSize="16sp"
         android:visibility="gone" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        android:text="Developed by Ak Auwal"
-        android:textColor="@color/gold"
-        android:textSize="13sp" />
 
 </LinearLayout>
