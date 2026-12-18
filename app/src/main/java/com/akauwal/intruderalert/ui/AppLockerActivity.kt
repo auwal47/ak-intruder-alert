@@ -156,6 +156,7 @@ class AppLockerActivity : BaseSecureActivity() {
 
         try {
             ContextCompat.startForegroundService(this, intent)
+            preferences.edit().putBoolean("protection_enabled", true).apply()
             b.protectionStatus.text = "Starting AK App Locker..."
         } catch (e: Exception) {
             Toast.makeText(
@@ -173,6 +174,7 @@ class AppLockerActivity : BaseSecureActivity() {
 
         try {
             startService(intent)
+            preferences.edit().putBoolean("protection_enabled", false).apply()
             b.protectionStatus.text = "Stopping protection..."
         } catch (e: Exception) {
             Toast.makeText(

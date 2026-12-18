@@ -73,8 +73,11 @@ class AppLockerService : Service() {
         flags: Int,
         startId: Int
     ): Int {
+        val prefs = getSharedPreferences("ak_app_locker", Context.MODE_PRIVATE)
+
         when (intent?.action) {
             ACTION_STOP -> {
+                prefs.edit().putBoolean("protection_enabled", false).apply()
                 stopMonitoring()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -82,24 +85,33 @@ class AppLockerService : Service() {
             }
 
             ACTION_START -> {
-                if (!Settings.canDrawOverlays(this) || !hasUsageAccess()) {
-                    Toast.makeText(
-                        this,
-                        "Enable Usage Access and Display over other apps first.",
-                        Toast.LENGTH_LONG
-                    ).show()
+                prefs.edit().putBoolean("protection_enabled", true).apply()
+            }
+
+            null -> {
+                if (!prefs.getBoolean("protection_enabled", false)) {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-
-                startForeground(NOTIFICATION_ID, buildNotification())
-                lastEventTime = System.currentTimeMillis() - 10000L
-                handler.removeCallbacks(monitor)
-                handler.post(monitor)
             }
 
             else -> return START_NOT_STICKY
         }
+
+        if (!secureStore.hasPassword() ||
+            !Settings.canDrawOverlays(this) ||
+            !hasUsageAccess()
+        ) {
+            prefs.edit().putBoolean("protection_enabled", false).apply()
+            stopMonitoring()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        startForeground(NOTIFICATION_ID, buildNotification())
+        lastEventTime = System.currentTimeMillis() - 10000L
+        handler.removeCallbacks(monitor)
+        handler.post(monitor)
 
         return START_STICKY
     }
