@@ -288,6 +288,12 @@ class AppLockerService : Service() {
                                 0
                             )
 
+                            sendBroadcast(
+                                Intent(
+                                    com.akauwal.intruderalert.ui.AppLockerRecordingActivity.ACTION_UNLOCKED
+                                ).setPackage(packageName)
+                            )
+
                             removePasswordOverlay()
                         } else {
                             secureStore.registerFailure(

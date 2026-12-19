@@ -1,6 +1,10 @@
 package com.akauwal.intruderalert.ui
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
@@ -17,6 +21,7 @@ class AppLockerRecordingActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_APP_PACKAGE = "com.akauwal.intruderalert.extra.APP_PACKAGE"
+        const val ACTION_UNLOCKED = "com.akauwal.intruderalert.action.APP_LOCKER_UNLOCKED"
     }
 
     private var attemptedAppName = "Unknown app"
@@ -24,6 +29,16 @@ class AppLockerRecordingActivity : AppCompatActivity() {
     private lateinit var b: ActivityAppLockerRecordingBinding
     private lateinit var store: SecureStore
     private lateinit var recorder: IntruderRecorder
+
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ACTION_UNLOCKED) {
+                finish()
+            }
+        }
+    }
+
+    private var unlockReceiverRegistered = false
 
     private val cameraPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -39,6 +54,14 @@ class AppLockerRecordingActivity : AppCompatActivity() {
 
         b = ActivityAppLockerRecordingBinding.inflate(layoutInflater)
         setContentView(b.root)
+
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            unlockReceiver,
+            IntentFilter(ACTION_UNLOCKED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        unlockReceiverRegistered = true
 
         b.recordingStatus.text = "Incorrect password."
         b.recordingIndicator.visibility = View.GONE
@@ -101,6 +124,14 @@ class AppLockerRecordingActivity : AppCompatActivity() {
     private fun showStatus(status: String) {
         b.recordingIndicator.visibility = View.GONE
         b.recordingStatus.text = status
+    }
+
+    override fun onDestroy() {
+        if (unlockReceiverRegistered) {
+            unregisterReceiver(unlockReceiver)
+            unlockReceiverRegistered = false
+        }
+        super.onDestroy()
     }
 
     override fun onStop() {
