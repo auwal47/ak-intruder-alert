@@ -337,6 +337,10 @@ class AppLockerService : Service() {
                 com.akauwal.intruderalert.ui.AppLockerRecordingActivity::class.java
             ).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(
+                    com.akauwal.intruderalert.ui.AppLockerRecordingActivity.EXTRA_APP_PACKAGE,
+                    target
+                )
             }
 
             // Keep the visible overlay present while requesting the Activity launch.

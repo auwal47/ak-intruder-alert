@@ -15,6 +15,12 @@ import java.io.File
 
 class AppLockerRecordingActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_APP_PACKAGE = "com.akauwal.intruderalert.extra.APP_PACKAGE"
+    }
+
+    private var attemptedAppName = "Unknown app"
+
     private lateinit var b: ActivityAppLockerRecordingBinding
     private lateinit var store: SecureStore
     private lateinit var recorder: IntruderRecorder
@@ -40,6 +46,19 @@ class AppLockerRecordingActivity : AppCompatActivity() {
         store = SecureStore(this)
         recorder = IntruderRecorder(this, RecordingStore(this))
 
+        val attemptedPackage = intent.getStringExtra(EXTRA_APP_PACKAGE)
+        attemptedAppName = try {
+            if (attemptedPackage.isNullOrBlank()) {
+                "Unknown app"
+            } else {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(attemptedPackage, 0)
+                ).toString()
+            }
+        } catch (_: Exception) {
+            attemptedPackage ?: "Unknown app"
+        }
+
         if (!store.recordingEnabled) {
             showStatus("Incorrect password. Recording is disabled.")
             return
@@ -59,7 +78,7 @@ class AppLockerRecordingActivity : AppCompatActivity() {
     private fun startRecording() {
         b.recordingStatus.text = "Incorrect password."
 
-        recorder.start(store.clipSeconds, object : IntruderRecorder.Listener {
+        recorder.start(store.clipSeconds, attemptedAppName, object : IntruderRecorder.Listener {
             override fun onStarted() {
                 b.recordingStatus.text = "Incorrect password."
                 b.recordingIndicator.text = "● REC"

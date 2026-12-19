@@ -44,6 +44,10 @@ class IntruderRecorder(
         activity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     fun start(seconds: Int, listener: Listener) {
+        start(seconds, "Unknown app", listener)
+    }
+
+    fun start(seconds: Int, appName: String, listener: Listener) {
         if (isActive) return
         if (!hasPermission()) { listener.onError("Camera permission not granted."); return }
         isActive = true
@@ -60,6 +64,7 @@ class IntruderRecorder(
                 provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, capture)
 
                 val file = store.newFile()
+                store.saveAppName(file, appName)
                 recording = recorder
                     .prepareRecording(activity, FileOutputOptions.Builder(file).build())
                     .start(ContextCompat.getMainExecutor(activity)) { event ->

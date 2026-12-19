@@ -22,7 +22,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-data class RecordingItem(val file: File, val thumb: Bitmap?, val durationMs: Long)
+data class RecordingItem(val file: File, val thumb: Bitmap?, val durationMs: Long, val appName: String)
 
 class RecordingsActivity : BaseSecureActivity() {
     private lateinit var b: ActivityRecordingsBinding
@@ -66,7 +66,7 @@ class RecordingsActivity : BaseSecureActivity() {
                     thumb = r.getFrameAtTime(0)?.let { Bitmap.createScaledBitmap(it, 192, 144, true) }
                 } catch (_: Exception) {
                 } finally { try { r.release() } catch (_: Exception) {} }
-                RecordingItem(f, thumb, dur)
+                RecordingItem(f, thumb, dur, store.appName(f))
             }
             runOnUiThread {
                 adapter.submit(items)
@@ -108,6 +108,7 @@ class RecordingAdapter(
         h.b.thumb.setImageBitmap(it.thumb)
         h.b.duration.text = UiUtil.formatDuration(it.durationMs)
         h.b.date.text = dateFmt.format(d)
+        h.b.appName.text = "Attempted app: ${it.appName}"
         h.b.time.text = timeFmt.format(d)
         h.b.size.text = Formatter.formatShortFileSize(h.b.root.context, it.file.length())
         h.b.playButton.setOnClickListener { _ -> onPlay(it.file) }

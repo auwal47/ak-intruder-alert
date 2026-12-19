@@ -24,7 +24,27 @@ class RecordingStore(context: Context) {
 
     fun totalBytes(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
 
-    fun delete(file: File): Boolean = isInside(file) && file.delete()
+    fun saveAppName(videoFile: File, appName: String) {
+        if (!isInside(videoFile)) return
+        val metadata = File(dir, "${videoFile.nameWithoutExtension}.app.txt")
+        metadata.writeText(appName)
+    }
+
+    fun appName(videoFile: File): String {
+        if (!isInside(videoFile)) return "Unknown app"
+        val metadata = File(dir, "${videoFile.nameWithoutExtension}.app.txt")
+        return try {
+            metadata.readText().trim().takeIf { it.isNotBlank() } ?: "Unknown app"
+        } catch (_: Exception) {
+            "Unknown app"
+        }
+    }
+
+    fun delete(file: File): Boolean {
+        if (!isInside(file) || !file.delete()) return false
+        File(dir, "${file.nameWithoutExtension}.app.txt").delete()
+        return true
+    }
 
     fun deleteAll() { dir.listFiles()?.forEach { it.delete() } }
 
