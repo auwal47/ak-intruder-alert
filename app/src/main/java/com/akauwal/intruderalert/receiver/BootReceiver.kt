@@ -7,20 +7,42 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.akauwal.intruderalert.service.AppLockerService
+import java.io.File
 
 class BootReceiver : BroadcastReceiver() {
 
+    private fun saveLog(context: Context, message: String) {
+        try {
+            File(context.filesDir, "boot_diagnostic.txt")
+                .appendText("${System.currentTimeMillis()}: $message\n")
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        saveLog(context, "Receiver triggered: ${intent?.action}")
+
+        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) {
+            saveLog(context, "Unexpected action")
+            return
+        }
 
         val prefs = context.getSharedPreferences(
             "ak_app_locker",
             Context.MODE_PRIVATE
         )
 
-        if (!prefs.getBoolean("protection_enabled", false)) return
+        if (!prefs.getBoolean("protection_enabled", false)) {
+            saveLog(context, "Protection is OFF")
+            return
+        }
 
-        if (!Settings.canDrawOverlays(context)) return
+        saveLog(context, "Protection is ON")
+
+        if (!Settings.canDrawOverlays(context)) {
+            saveLog(context, "Overlay permission missing")
+            return
+        }
 
         val ops = context.getSystemService(Context.APP_OPS_SERVICE)
             as AppOpsManager
@@ -31,7 +53,12 @@ class BootReceiver : BroadcastReceiver() {
             context.packageName
         ) == AppOpsManager.MODE_ALLOWED
 
-        if (!usageAccess) return
+        if (!usageAccess) {
+            saveLog(context, "Usage Access missing")
+            return
+        }
+
+        saveLog(context, "Permissions available")
 
         val serviceIntent = Intent(
             context,
@@ -42,8 +69,9 @@ class BootReceiver : BroadcastReceiver() {
 
         try {
             ContextCompat.startForegroundService(context, serviceIntent)
-        } catch (_: Exception) {
-            // Android may prevent startup; the user can start protection manually.
+            saveLog(context, "Service start requested")
+        } catch (e: Exception) {
+            saveLog(context, "Service start failed: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 }
