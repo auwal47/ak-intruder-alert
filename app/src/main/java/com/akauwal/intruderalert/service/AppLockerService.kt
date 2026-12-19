@@ -165,7 +165,8 @@ class AppLockerService : Service() {
 
         if (latestPackage.isNotBlank() &&
             latestPackage != currentPackage &&
-            !(latestPackage == packageName && overlayView != null)
+            !(latestPackage == packageName &&
+                (overlayView != null || unlockedPackage.isNotBlank()))
         ) {
             currentPackage = latestPackage
             unlockedPackage = ""
@@ -295,6 +296,31 @@ class AppLockerService : Service() {
                             )
 
                             removePasswordOverlay()
+
+                            val launchIntent =
+                                packageManager.getLaunchIntentForPackage(targetPackage)
+
+                            if (launchIntent != null) {
+                                launchIntent.addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                                )
+                                try {
+                                    startActivity(launchIntent)
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        this,
+                                        "Could not reopen protected app: ${e.message ?: "Launch failed"}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            } else {
+                                Toast.makeText(
+                                    this,
+                                    "Could not find the protected app launcher.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
                         } else {
                             secureStore.registerFailure(
                                 System.currentTimeMillis()
