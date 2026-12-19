@@ -53,6 +53,7 @@ class AppLockerService : Service() {
     private var currentPackage = ""
     private var unlockedPackage = ""
     private var lastEventTime = 0L
+    private var recordingScreenLaunched = false
 
     private val monitor = object : Runnable {
         override fun run() {
@@ -163,10 +164,12 @@ class AppLockerService : Service() {
         }
 
         if (latestPackage.isNotBlank() &&
-            latestPackage != currentPackage
+            latestPackage != currentPackage &&
+            !(latestPackage == packageName && overlayView != null)
         ) {
             currentPackage = latestPackage
             unlockedPackage = ""
+            recordingScreenLaunched = false
 
             if (overlayView != null) {
                 removePasswordOverlay()
@@ -205,6 +208,20 @@ class AppLockerService : Service() {
             view.findViewById<ProgressBar>(R.id.lockerProgress)
 
         val targetPackage = currentPackage
+        val defaultPasswordHint = "Enter password"
+
+        passwordInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!s.isNullOrEmpty()) {
+                    passwordInput.hint = defaultPasswordHint
+                    errorText.visibility = View.GONE
+                }
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         unlockButton.setOnClickListener {
             if (!verificationRunning.compareAndSet(false, true)) {
@@ -278,8 +295,8 @@ class AppLockerService : Service() {
                             )
 
                             passwordInput.text?.clear()
-                            errorText.text = "Incorrect password."
-                            errorText.visibility = View.VISIBLE
+                            passwordInput.hint = "Incorrect password"
+                            errorText.visibility = View.GONE
 
                             if (secureStore.recordingEnabled) {
                                 openRecordingScreen()
@@ -329,7 +346,10 @@ class AppLockerService : Service() {
     }
 
     private fun openRecordingScreen() {
+        if (recordingScreenLaunched) return
+
         val target = currentPackage
+        recordingScreenLaunched = true
 
         try {
             val intent = Intent(
@@ -345,9 +365,10 @@ class AppLockerService : Service() {
 
             // Keep the visible overlay present while requesting the Activity launch.
             startActivity(intent)
-            removePasswordOverlay()
 
         } catch (e: Exception) {
+            recordingScreenLaunched = false
+
             Toast.makeText(
                 this,
                 "Could not open recording screen: ${e.message ?: "Android blocked it"}",
